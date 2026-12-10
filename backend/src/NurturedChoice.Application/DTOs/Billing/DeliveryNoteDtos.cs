@@ -4,7 +4,7 @@ public sealed record DeliveryNoteListItemDto(Guid Id, string DeliveryNoteNumber,
 
 public sealed record DeliveryNoteItemDto(Guid Id, Guid? ProductId, string ProductName, decimal Quantity);
 
-public sealed record DeliveryNoteDetailsDto(Guid Id, string DeliveryNoteNumber, Guid CustomerId, Guid? BranchId, DateOnly DeliveryDate, string? Notes, string Status, IReadOnlyList<DeliveryNoteItemDto> Items);
+public sealed record DeliveryNoteDetailsDto(Guid Id, string DeliveryNoteNumber, Guid CustomerId, Guid? BranchId, DateOnly DeliveryDate, string? Notes, string Status, string? PreparedBy, IReadOnlyList<DeliveryNoteItemDto> Items);
 
 public sealed record CreateDeliveryNoteRequest(string DeliveryNoteNumber, DateOnly DeliveryDate, Guid CustomerId, Guid? BranchId, string? Notes, IReadOnlyList<CreateDeliveryNoteItemRequest> Items);
 

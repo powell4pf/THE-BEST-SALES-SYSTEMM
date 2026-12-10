@@ -245,6 +245,7 @@ export type DeliveryNoteDetailsDto = {
   deliveryDate: string;
   notes: string | null;
   status: string;
+  preparedBy: string | null;
   items: Array<{ id: string; productId: string | null; productName: string; quantity: number }>;
 };
 

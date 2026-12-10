@@ -34,7 +34,10 @@ public sealed class DeliveryNoteService : IDeliveryNoteService
         if (note is null) return null;
         var productIds = note.Items.Where(x => x.ProductId.HasValue).Select(x => x.ProductId!.Value).ToList();
         var names = await _db.Products.AsNoTracking().Where(x => productIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.ProductName, cancellationToken);
-        return new DeliveryNoteDetailsDto(note.Id, note.DeliveryNoteNumber, note.ParentGroupId, note.BranchId, note.DeliveryDate, note.Notes, note.Status.ToString(), note.Items.Select(x => new DeliveryNoteItemDto(x.Id, x.ProductId, names.GetValueOrDefault(x.ProductId ?? Guid.Empty, x.ItemName), x.Quantity)).ToList());
+        var preparedBy = note.CreatedBy.HasValue
+            ? await _db.AppUsers.AsNoTracking().Where(x => x.Id == note.CreatedBy.Value).Select(x => x.DisplayName).FirstOrDefaultAsync(cancellationToken)
+            : null;
+        return new DeliveryNoteDetailsDto(note.Id, note.DeliveryNoteNumber, note.ParentGroupId, note.BranchId, note.DeliveryDate, note.Notes, note.Status.ToString(), preparedBy, note.Items.Select(x => new DeliveryNoteItemDto(x.Id, x.ProductId, names.GetValueOrDefault(x.ProductId ?? Guid.Empty, x.ItemName), x.Quantity)).ToList());
     }
 
     public async Task<string> GetNextNumberAsync(CancellationToken cancellationToken = default)
