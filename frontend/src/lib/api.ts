@@ -59,7 +59,18 @@ async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit): Pr
 
 async function request<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
   const method = (init.method ?? 'GET').toUpperCase();
-  const cacheable = method === 'GET' && ['/api/v1/parent-groups', '/api/v1/products', '/api/v1/invoices'].some((prefix) => path.startsWith(prefix));
+  const cacheable = method === 'GET' && [
+    '/api/v1/parent-groups',
+    '/api/v1/products',
+    '/api/v1/invoices',
+    '/api/v1/delivery-notes',
+    '/api/v1/dashboard',
+    '/api/v1/notifications',
+    '/api/v1/payments',
+    '/api/v1/stock',
+    '/api/v1/collections',
+    '/api/v1/reports'
+  ].some((prefix) => path.startsWith(prefix));
   const headers = new Headers(init.headers);
   headers.set('Content-Type', 'application/json');
 
@@ -69,6 +80,10 @@ async function request<T>(path: string, init: RequestInit = {}, retry = true): P
   }
 
   let response: Response;
+  if (!navigator.onLine && cacheable) {
+    const cached = await readOfflineValue<T>(path);
+    if (cached !== null) return cached;
+  }
   try {
     response = await fetchWithTimeout(`${apiBaseUrl}${path}`, {
       ...init,

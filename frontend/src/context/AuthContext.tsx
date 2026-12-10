@@ -70,15 +70,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const tokens = loadAuthTokens();
-    if (tokens?.accessToken && !isJwtExpired(tokens.accessToken)) {
+    const offline = !navigator.onLine;
+    // Keep the cached workspace available if the access token expires while
+    // disconnected. Network access is still revalidated when connectivity returns.
+    if (tokens?.accessToken && (!isJwtExpired(tokens.accessToken) || offline)) {
       setToken(tokens.accessToken);
       const storedUser = loadStoredUser() ?? (() => { const payload = decodeJwt(tokens.accessToken); return payload?.sub && payload.email ? { id: payload.sub, email: payload.email, displayName: payload.name ?? payload.email, roles: [] } : null; })();
       setUser(storedUser);
-      void api.getCurrentUser().then((currentUser) => {
-        const refreshedUser = { id: currentUser.userId, email: currentUser.email, displayName: currentUser.displayName, roles: currentUser.roles };
-        window.localStorage.setItem(USER_KEY, JSON.stringify(refreshedUser));
-        setUser(refreshedUser);
-      }).catch(() => undefined);
+      if (!offline) {
+        void api.getCurrentUser().then((currentUser) => {
+          const refreshedUser = { id: currentUser.userId, email: currentUser.email, displayName: currentUser.displayName, roles: currentUser.roles };
+          window.localStorage.setItem(USER_KEY, JSON.stringify(refreshedUser));
+          setUser(refreshedUser);
+        }).catch(() => undefined);
+      }
     } else {
       clearSession();
     }
