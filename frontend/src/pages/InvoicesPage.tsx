@@ -126,6 +126,7 @@ export function InvoicesPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [submissionMessage, setSubmissionMessage] = useState<string | null>(null);
   const [shareMessage, setShareMessage] = useState<string | null>(null);
+  const [recentlyGeneratedInvoiceId, setRecentlyGeneratedInvoiceId] = useState<string | null>(null);
   const [online, setOnline] = useState(() => navigator.onLine);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -215,11 +216,19 @@ export function InvoicesPage() {
 
   type InvoiceTableRow = InvoiceDto & { total: string };
   const rows: InvoiceTableRow[] = useMemo(
-    () => (invoicesQuery.data?.items ?? []).map((invoice) => ({
-      ...invoice,
-      total: `KES ${currency.format(invoice.grandTotal)}`
-    })),
-    [invoicesQuery.data, currency]
+    () => {
+      const mapped = (invoicesQuery.data?.items ?? []).map((invoice) => ({
+        ...invoice,
+        total: `KES ${currency.format(invoice.grandTotal)}`
+      }));
+      if (!recentlyGeneratedInvoiceId) return mapped;
+      return mapped.sort((left, right) => {
+        if (left.id === recentlyGeneratedInvoiceId) return -1;
+        if (right.id === recentlyGeneratedInvoiceId) return 1;
+        return 0;
+      });
+    },
+    [invoicesQuery.data, recentlyGeneratedInvoiceId]
   );
 
   const columns: TableColumn<InvoiceTableRow>[] = [
@@ -322,6 +331,7 @@ export function InvoicesPage() {
       if (result.approvalRequired) {
         window.dispatchEvent(new CustomEvent('nurtured-choice-toast', { detail: { tone: 'info', title: 'Approval requested', message: 'The invoice was saved as a draft and is waiting for an authorized approver.' } }));
       }
+      if (!editingId && result.id) setRecentlyGeneratedInvoiceId(result.id);
       await queryClient.invalidateQueries({ queryKey: ['invoices'] });
       await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       if (editingId) {
