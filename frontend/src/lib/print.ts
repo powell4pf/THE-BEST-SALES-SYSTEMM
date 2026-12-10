@@ -273,9 +273,15 @@ export function openLetterheadPrintWindow(title: string, body: string, styles = 
     if (page && content) {
       // Keep the document on one physical A4 page. The content is authored at a
       // readable size first, then reduced only by the amount actually needed.
+      // Measure its natural height rather than the fixed A4-height wrapper;
+      // otherwise an overflowing table is invisible to scrollHeight.
+      content.style.transform = 'none';
+      content.style.height = 'auto';
+      content.style.minHeight = '0';
       const contentHeight = content.scrollHeight;
-      const availableHeight = page.clientHeight;
+      const availableHeight = page.getBoundingClientRect().height;
       const scale = contentHeight > availableHeight ? availableHeight / contentHeight : 1;
+      if (scale === 1) content.style.height = '297mm';
       content.style.transform = `scale(${scale})`;
     }
     printWindow.print();
